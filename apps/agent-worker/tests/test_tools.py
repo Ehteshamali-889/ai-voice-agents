@@ -35,7 +35,8 @@ def test_phone_is_masked():
     assert mask_phone("+1 555 010 2000") == "***000"
 
 
-@pytest.mark.parametrize("raw", ["ORD-1001", "o r d 1 0 0 1", "order 1001", "it is ORD 1001 thanks"])
+@pytest.mark.parametrize("raw", ["ORD-1001", "o r d 1 0 0 1", "order 1001", "it is ORD 1001 thanks",
+                                 "1, 0, 0, 1.", "one zero zero one", "O R D dash 1001", "or D Bash. 1 0 0 1"])
 def test_spoken_references(raw):
     assert normalize_reference(raw) == "ORD-1001"
 
@@ -43,3 +44,8 @@ def test_spoken_references(raw):
 def test_unknown_reference():
     assert lookup("ORD-9999") is None
     assert lookup("banana") is None
+
+
+@pytest.mark.parametrize("raw", ["9999", "100", "10012", "1001 or 1002", "ticket 9999"])
+def test_digits_alone_must_match_exactly_one_record(raw):
+    assert lookup(raw) is None

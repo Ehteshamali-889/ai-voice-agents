@@ -42,6 +42,7 @@ class Settings:
     operator_phone: str = ""
     idle_processes: int = 1
     max_call_seconds: int = 300
+    end_of_turn_silence: float = 0.9
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -76,6 +77,7 @@ class Settings:
             operator_phone=get("OPERATOR_PHONE", ""),
             idle_processes=int(get("IDLE_PROCESSES", "1")),
             max_call_seconds=int(get("MAX_CALL_SECONDS", "300")),
+            end_of_turn_silence=float(get("END_OF_TURN_SILENCE", "0.9")),
         )
         settings.validate()
         return settings

@@ -26,7 +26,8 @@ settings = Settings.from_env()
 
 
 def prewarm(proc: JobProcess) -> None:
-    proc.userdata["vad"] = silero.VAD.load()
+    # Wait longer than the default before ending a turn, so spelled-out numbers stay together.
+    proc.userdata["vad"] = silero.VAD.load(min_silence_duration=settings.end_of_turn_silence)
     proc.userdata["stt_engine"] = load_stt_engine(settings)
     proc.userdata["tts_engine"] = load_tts_engine(settings)
 
@@ -72,6 +73,7 @@ async def entrypoint(ctx: JobContext) -> None:
         stt=build_stt(settings, ctx.proc.userdata["stt_engine"]),
         llm=build_llm(settings, config),
         tts=build_tts(settings, ctx.proc.userdata["tts_engine"]),
+        turn_handling={"endpointing": {"min_delay": settings.end_of_turn_silence, "max_delay": 4.0}},
     )
     background: set[asyncio.Task] = set()
 

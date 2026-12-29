@@ -39,5 +39,5 @@ class ReceptionistAgent(BaseAgent):
         if decision.target == "intake":
             return IntakeAgent(), "Transferring to intake."
         if decision.target == "order_status":
-            return OrderStatusAgent(), "Transferring to order status."
+            return OrderStatusAgent(utterance), "Transferring to order status."
         return await state.transfer.request(decision.reason, f"Caller said: {utterance}", self.name)

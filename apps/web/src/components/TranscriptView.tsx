@@ -6,7 +6,7 @@ export function TranscriptView({ lines }: { lines: Line[] }) {
     <ul className="transcript" aria-live="polite">
       {lines.map((line) => (
         <li key={line.id} className={line.speaker}>
-          <strong>{line.speaker === "you" ? "You" : "Other side"}</strong>
+          <strong>{{ you: "You", agent: "Agent", other: "Other side" }[line.speaker]}</strong>
           <span>{line.text}</span>
         </li>
       ))}

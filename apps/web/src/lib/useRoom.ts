@@ -6,7 +6,7 @@ import type { JoinInfo } from "./livekit";
 
 export interface Line {
   id: string;
-  speaker: "you" | "other";
+  speaker: "you" | "agent" | "other";
   text: string;
 }
 
@@ -59,7 +59,8 @@ export function useRoom() {
         });
         room.registerTextStreamHandler("lk.transcription", async (reader, participant) => {
           const id = reader.info.attributes?.["lk.segment_id"] ?? reader.info.id;
-          const speaker = participant.identity === info.identity ? "you" : "other";
+          const isAgent = room.remoteParticipants.get(participant.identity)?.isAgent;
+          const speaker = participant.identity === info.identity ? "you" : isAgent ? "agent" : "other";
           let text = "";
           for await (const chunk of reader) {
             text += chunk;

@@ -14,5 +14,6 @@ class FasterWhisperSTT:
         )
 
     def transcribe(self, audio: np.ndarray) -> str:
-        segments, _ = self._model.transcribe(audio, language="en", beam_size=1, vad_filter=False)
+        segments, _ = self._model.transcribe(audio, language="en", beam_size=1, vad_filter=False,
+                                             hotwords="order ticket ORD TCK")
         return " ".join(s.text.strip() for s in segments).strip()

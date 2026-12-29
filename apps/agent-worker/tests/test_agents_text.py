@@ -89,3 +89,11 @@ async def test_intake_rejects_bad_slot(config, state, sink):
     model = scripted(config, calls("book_appointment", name="Sam", phone="1", day="soon", at="10"))
     await talk(model, state, IntakeAgent(), "book me in")
     assert "intake.submitted" not in sink.types()
+
+
+async def test_reference_given_up_front_is_answered_without_asking_again(config, state, sink):
+    _, items = await talk(RuleLLM(config), state, ReceptionistAgent(), "where is my order 1001")
+    spoken = " ".join(i.text_content or "" for i in items if i.type == "message")
+    assert "ORD-1001 is shipped" in spoken
+    assert "What is the reference number" not in spoken
+    assert "lookup.performed" in sink.types()
