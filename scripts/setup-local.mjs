@@ -31,10 +31,16 @@ const write = (path, keys, fixed = {}) => {
 const livekit = ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"];
 const upstash = ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"];
 
-write(WEB, [...livekit, ...upstash, "ADMIN_PASSWORD", "SESSION_SECRET", "WORKER_SHARED_SECRET"]);
-write(WORKER, [...livekit, "WEB_BASE_URL", "WORKER_SHARED_SECRET", "GEMINI_API_KEY", "GROQ_API_KEY", "LLM_CHAIN"], {
+const limits = ["CALLS_PER_IP", "CALLS_PER_DAY"];
+const admin = ["ADMIN_PASSWORD", "SESSION_SECRET", "WORKER_SHARED_SECRET"];
+write(WEB, [...livekit, ...upstash, ...admin, ...limits]);
+
+const ai = ["GEMINI_API_KEY", "GROQ_API_KEY", "LLM_CHAIN", "STT_PROVIDER", "WHISPER_MODEL"];
+write(WORKER, [...livekit, "WEB_BASE_URL", "WORKER_SHARED_SECRET", ...ai], {
   WEB_BASE_URL: "http://localhost:3000",
   LLM_CHAIN: "gemini,groq,rules",
+  // A Groq key also gives much better speech recognition than the small local model.
+  STT_PROVIDER: found.GROQ_API_KEY ? "groq" : (found.STT_PROVIDER ?? "faster_whisper"),
 });
 
 const missing = [...livekit, "GEMINI_API_KEY"].filter((k) => !found[k]);

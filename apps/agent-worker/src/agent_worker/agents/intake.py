@@ -20,7 +20,7 @@ class IntakeAgent(SpecialistAgent):
             f"You collect appointment bookings and support issues. Today is {date.today():%A %Y-%m-%d}. "
             "For an appointment collect name, phone, date and time, then call book_appointment. "
             "For a problem collect name, phone and a description, then call submit_issue. "
-            "Ask for one missing detail at a time."
+            "Ask for one missing detail at a time. Repeat the name back so the caller can correct it."
         )
         self.failures = 0
         if request:  # they already said why, so do not ask again

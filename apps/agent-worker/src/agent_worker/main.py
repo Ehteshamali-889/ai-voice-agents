@@ -89,7 +89,11 @@ async def entrypoint(ctx: JobContext) -> None:
         stt=build_stt(settings, ctx.proc.userdata["stt_engine"]),
         llm=build_llm(settings, config),
         tts=build_tts(settings, ctx.proc.userdata["tts_engine"]),
-        turn_handling={"endpointing": {"min_delay": settings.end_of_turn_silence, "max_delay": 4.0}},
+        turn_handling={
+            "endpointing": {"min_delay": settings.end_of_turn_silence, "max_delay": 4.0},
+            # Guessing a reply before the turn ends costs extra requests on free model tiers.
+            "preemptive_generation": {"enabled": False},
+        },
     )
     background: set[asyncio.Task] = set()
 
