@@ -40,8 +40,8 @@ class BaseAgent(Agent):
     name = "base"
     greeting = ""
 
-    def __init__(self, instructions: str) -> None:
-        super().__init__(instructions=f"{instructions}\n\n{STYLE}")
+    def __init__(self, instructions: str, chat_ctx: llm.ChatContext | None = None) -> None:
+        super().__init__(instructions=f"{instructions}\n\n{STYLE}", chat_ctx=chat_ctx)
 
     async def on_enter(self) -> None:
         show = self.session.userdata.show

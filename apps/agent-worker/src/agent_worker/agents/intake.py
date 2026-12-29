@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from livekit.agents import RunContext, ToolError, function_tool
+from livekit.agents import RunContext, ToolError, function_tool, llm
 
 from ..tools.validation import mask_phone, validate_contact, validate_slot
 from .base import CallState
@@ -15,12 +15,18 @@ class IntakeAgent(SpecialistAgent):
     name = "intake"
     greeting = "I can book an appointment or log a support issue. What would you like?"
 
-    def __init__(self, request: str = "") -> None:
+    def __init__(self, request: str = "", chat_ctx: llm.ChatContext | None = None) -> None:
+        # Kept in the instructions too, so the reason for the call is never lost.
+        said = ""
+        if request:
+            said = f' The caller already said: "{request[:300]}". Do not ask why they called.'
         super().__init__(
             f"You collect appointment bookings and support issues. Today is {date.today():%A %Y-%m-%d}. "
             "For an appointment collect name, phone, date and time, then call book_appointment. "
             "For a problem collect name, phone and a description, then call submit_issue. "
             "Ask for one missing detail at a time. Repeat the name back so the caller can correct it."
+            f"{said}",
+            chat_ctx,
         )
         self.failures = 0
         if request:  # they already said why, so do not ask again

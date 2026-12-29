@@ -118,3 +118,11 @@ async def test_goodbye_is_answered_at_every_desk_without_a_model(config, state, 
         _, items = await talk(RuleLLM(config), state, desk, "Thanks, bye bye")
         assert items[-1].text_content == GOODBYE
     assert "transfer.requested" not in sink.types()
+
+
+async def test_the_next_desk_remembers_why_the_caller_rang(config, state):
+    agent, _ = await talk(RuleLLM(config), state, ReceptionistAgent(), "my router is not working")
+    assert isinstance(agent, IntakeAgent)
+    heard = [i.text_content for i in agent.chat_ctx.items if i.type == "message" and i.role == "user"]
+    assert "my router is not working" in heard
+    assert "my router is not working" in agent.instructions

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from livekit.agents import RunContext, function_tool
+from livekit.agents import RunContext, function_tool, llm
 
 from ..tools.lookup import lookup, normalize_reference
 from .base import CallState
@@ -13,11 +13,12 @@ class OrderStatusAgent(SpecialistAgent):
     name = "order_status"
     greeting = "I can check an order or a ticket. What is the reference number?"
 
-    def __init__(self, request: str = "") -> None:
+    def __init__(self, request: str = "", chat_ctx: llm.ChatContext | None = None) -> None:
         super().__init__(
             "You check order and ticket status with lookup_reference. References look like "
             "ORD-1001 or TCK-2001. Speech recognition may mishear the letters or split the "
-            "reference over several turns: call the tool as soon as you have four digits."
+            "reference over several turns: call the tool as soon as you have four digits.",
+            chat_ctx,
         )
         self.misses = 0
         # If the caller already gave the reference, answer at once instead of asking again.
