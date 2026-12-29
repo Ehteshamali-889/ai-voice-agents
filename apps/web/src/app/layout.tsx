@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { Nav } from "@/components/Nav";
+import "@fontsource-variable/schibsted-grotesk";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,13 +13,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <nav>
-          <Link href="/">Voice Agents</Link>
-          <Link href="/call">Try a call</Link>
-          <Link href="/rules">Routing rules</Link>
-          <Link href="/logs">Call logs</Link>
-          <Link href="/operator">Operator</Link>
-        </nav>
+        <Nav />
         <main>{children}</main>
       </body>
     </html>

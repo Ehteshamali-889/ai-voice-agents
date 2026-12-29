@@ -97,3 +97,11 @@ async def test_reference_given_up_front_is_answered_without_asking_again(config,
     assert "ORD-1001 is shipped" in spoken
     assert "What is the reference number" not in spoken
     assert "lookup.performed" in sink.types()
+
+
+async def test_specialist_can_return_the_caller_to_the_front_desk(config, state, sink):
+    agent, _ = await talk(
+        scripted(config, calls("back_to_front_desk")), state, IntakeAgent(), "actually, my order"
+    )
+    assert isinstance(agent, ReceptionistAgent)
+    assert sink.events[0].data["target"] == "receptionist"

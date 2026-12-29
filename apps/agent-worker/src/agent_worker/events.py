@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Protocol
 
@@ -24,6 +25,25 @@ class CallEvent(BaseModel):
 
 class EventSink(Protocol):
     async def emit(self, event: CallEvent) -> None: ...
+
+
+class ScreenSink:
+    """Forwards events and mirrors transfer progress to the caller's screen."""
+
+    STATUS = {
+        "transfer.requested": "waiting",
+        "transfer.completed": "joined",
+        "transfer.failed": "unanswered",
+    }
+
+    def __init__(self, sink: EventSink, show: Callable[[dict[str, str]], Awaitable[None]]) -> None:
+        self.sink = sink
+        self.show = show
+
+    async def emit(self, event: CallEvent) -> None:
+        if event.type in self.STATUS:
+            await self.show({"transfer": self.STATUS[event.type]})
+        await self.sink.emit(event)
 
 
 class LogSink:

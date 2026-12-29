@@ -1,5 +1,5 @@
 "use client";
-import { Room, RoomEvent, Track } from "livekit-client";
+import { Room, RoomEvent, Track, type LocalAudioTrack, type Participant, type RemoteAudioTrack } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./useApi";
 import type { JoinInfo } from "./livekit";
@@ -12,6 +12,15 @@ export interface Line {
 
 export type RoomStatus = "idle" | "connecting" | "live" | "ended";
 
+/** What the worker publishes about itself as participant attributes. */
+export interface AgentInfo {
+  state: "initializing" | "listening" | "thinking" | "speaking" | null;
+  desk: string;
+  transfer: "" | "waiting" | "joined" | "unanswered";
+}
+
+const NO_AGENT: AgentInfo = { state: null, desk: "receptionist", transfer: "" };
+
 /** Connects to a LiveKit room, plays remote audio and collects the live transcript. */
 export function useRoom() {
   const roomRef = useRef<Room | null>(null);
@@ -20,6 +29,10 @@ export function useRoom() {
   const [error, setError] = useState<string | null>(null);
   const [agentPresent, setAgentPresent] = useState(false);
   const [micOn, setMicOn] = useState(false);
+  const [agent, setAgent] = useState<AgentInfo>(NO_AGENT);
+  const [micTrack, setMicTrack] = useState<LocalAudioTrack | null>(null);
+  const [agentTrack, setAgentTrack] = useState<RemoteAudioTrack | null>(null);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
 
   const upsert = useCallback((line: Line) => {
     setLines((all) => {
@@ -38,16 +51,30 @@ export function useRoom() {
       setStatus("connecting");
       setError(null);
       setLines([]);
+      setAgent(NO_AGENT);
+      setStartedAt(null);
       try {
         const info = await api<JoinInfo>("/api/token", { method: "POST", body: JSON.stringify(body) });
         const room = new Room();
         roomRef.current = room;
-        room.on(RoomEvent.TrackSubscribed, (track) => {
-          if (track.kind === Track.Kind.Audio) document.body.appendChild(track.attach());
+        const readAgent = (p: Participant) => {
+          if (!p.isAgent) return;
+          setAgent({
+            state: (p.attributes["lk.agent.state"] as AgentInfo["state"]) ?? null,
+            desk: p.attributes.desk || "receptionist",
+            transfer: (p.attributes.transfer as AgentInfo["transfer"]) || "",
+          });
+        };
+        room.on(RoomEvent.ParticipantAttributesChanged, (_, p) => readAgent(p));
+        room.on(RoomEvent.TrackSubscribed, (track, _, p) => {
+          if (track.kind !== Track.Kind.Audio) return;
+          document.body.appendChild(track.attach());
+          if (p.isAgent) setAgentTrack(track as RemoteAudioTrack);
         });
         room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()));
         room.on(RoomEvent.ParticipantConnected, (p) => {
           if (p.isAgent) setAgentPresent(true);
+          readAgent(p);
         });
         room.on(RoomEvent.ParticipantDisconnected, (p) => {
           if (p.isAgent) setAgentPresent(false);
@@ -56,6 +83,8 @@ export function useRoom() {
           setStatus("ended");
           setAgentPresent(false);
           setMicOn(false);
+          setMicTrack(null);
+          setAgentTrack(null);
         });
         room.registerTextStreamHandler("lk.transcription", async (reader, participant) => {
           const id = reader.info.attributes?.["lk.segment_id"] ?? reader.info.id;
@@ -69,9 +98,12 @@ export function useRoom() {
         });
         await room.connect(info.url, info.token);
         setStatus("live");
+        setStartedAt(Date.now());
+        room.remoteParticipants.forEach(readAgent);
         setAgentPresent([...room.remoteParticipants.values()].some((p) => p.isAgent));
         try {
-          await room.localParticipant.setMicrophoneEnabled(true);
+          const publication = await room.localParticipant.setMicrophoneEnabled(true);
+          setMicTrack((publication?.audioTrack as LocalAudioTrack | undefined) ?? null);
           setMicOn(true);
         } catch {
           setError("Microphone is blocked. You can still type your messages below.");
@@ -97,7 +129,8 @@ export function useRoom() {
     const participant = roomRef.current?.localParticipant;
     if (!participant) return;
     try {
-      await participant.setMicrophoneEnabled(!micOn);
+      const publication = await participant.setMicrophoneEnabled(!micOn);
+      if (publication?.audioTrack) setMicTrack(publication.audioTrack as LocalAudioTrack);
       setMicOn(!micOn);
     } catch {
       setError("Microphone is blocked.");
@@ -106,5 +139,5 @@ export function useRoom() {
 
   useEffect(() => () => void leave(), [leave]);
 
-  return { status, lines, error, agentPresent, micOn, join, leave, sendText, toggleMic };
+  return { status, lines, error, agentPresent, micOn, agent, micTrack, agentTrack, startedAt, join, leave, sendText, toggleMic };
 }

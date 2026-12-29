@@ -12,11 +12,16 @@ class ReceptionistAgent(BaseAgent):
     name = "receptionist"
     greeting = "Hello, you have reached the front desk. How can I help you today?"
 
-    def __init__(self) -> None:
+    def __init__(self, returning: bool = False) -> None:
         super().__init__(
             "You are the receptionist. Find out why the caller is calling, then call route_call. "
-            "Use intent 'unknown' if you cannot tell."
+            "Use intent 'unknown' if you cannot tell. If the caller asks what you can do, do "
+            "not route: say you can check an order or ticket, book an appointment, log a support "
+            "problem, or connect them to a person."
         )
+
+        if returning:
+            self.greeting = "Sure. What else can I help you with?"
 
     @function_tool()
     async def route_call(

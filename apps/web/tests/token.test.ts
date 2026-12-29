@@ -1,6 +1,7 @@
 import { TokenVerifier } from "livekit-server-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/token/route";
+import { GET as USAGE } from "@/app/api/usage/route";
 import { adminHeaders, req, setupTestEnv } from "./helpers";
 
 setupTestEnv();
@@ -38,5 +39,18 @@ describe("token route", () => {
     expect((await from("1.1.1.1")).status).toBe(429);
     expect((await from("2.2.2.2")).status).toBe(200);
     expect((await from("3.3.3.3")).status).toBe(429);
+  });
+});
+
+describe("usage route", () => {
+  it("reports limits and counts without spending a call", async () => {
+    vi.stubEnv("CALLS_PER_IP", "2");
+    const read = async () => (await USAGE(req("GET", undefined, { "x-real-ip": "9.9.9.9" }))).json();
+    expect(await read()).toMatchObject({ visitor: { used: 0, limit: 2 }, today: { used: 0 }, total: 0 });
+    for (let i = 0; i < 3; i++) await POST(req("POST", {}, { "x-real-ip": "9.9.9.9" }));
+    await read();
+    expect(await read()).toMatchObject({
+      visitor: { used: 2, limit: 2 }, today: { used: 2 }, total: 2, maxCallSeconds: 300,
+    });
   });
 });

@@ -15,7 +15,7 @@ from .adapters.factory import build_stt, build_tts, load_stt_engine, load_tts_en
 from .adapters.llm_providers import build_llm
 from .agents import CallState, ReceptionistAgent
 from .config import Settings
-from .events import CallEvent, LogSink, WebClient
+from .events import CallEvent, LogSink, ScreenSink, WebClient
 from .routing.router import Router
 from .routing.rules import load_default_config
 from .telephony.transfer import TransferService, is_operator
@@ -65,7 +65,22 @@ async def entrypoint(ctx: JobContext) -> None:
     sink = web or LogSink()
     config = await web.routing_config() if web else load_default_config()
     call_id = ctx.room.name
-    state = CallState(call_id, sink, Router(config), TransferService(call_id, sink, sip_dialer(ctx)))
+    async def show(attributes: dict[str, str]) -> None:
+        try:
+            await ctx.room.local_participant.set_attributes(attributes)
+        except Exception as error:  # the screen is a convenience, never fail a call over it
+            logger.debug("could not update the caller's screen: %s", error)
+
+    sink = ScreenSink(sink, show)
+
+    async def announce(text: str) -> None:
+        with contextlib.suppress(RuntimeError):  # the session may already be closed
+            await session.say(text)
+
+    transfer = TransferService(
+        call_id, sink, sip_dialer(ctx), settings.transfer_wait_seconds, announce
+    )
+    state = CallState(call_id, sink, Router(config), transfer, show=show)
 
     session: AgentSession[CallState] = AgentSession(
         userdata=state,
@@ -110,6 +125,7 @@ async def entrypoint(ctx: JobContext) -> None:
     async def on_shutdown() -> None:
         if limiter:
             limiter.cancel()
+        transfer.close()
         await asyncio.gather(*background, return_exceptions=True)
         await sink.emit(CallEvent(callId=call_id, type="call.ended"))
         if web:

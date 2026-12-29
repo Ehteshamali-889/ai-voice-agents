@@ -11,6 +11,8 @@ export interface Store {
   set(key: string, value: string): Promise<void>;
   /** Increment a counter that expires ttlSeconds after it is first created. */
   incr(key: string, ttlSeconds: number): Promise<number>;
+  /** Current value of a counter, 0 if missing or expired. */
+  count(key: string): Promise<number>;
   /** Append to a list, keep the newest `max` entries, refresh its expiry. */
   push(key: string, value: string, max: number, ttlSeconds: number): Promise<void>;
   list(key: string): Promise<string[]>;
@@ -43,6 +45,10 @@ export class MemoryStore implements Store {
     this.data.counters[key] = next;
     this.save();
     return next.n;
+  }
+  async count(key: string) {
+    const current = this.data.counters[key];
+    return current && current.expires > Date.now() ? current.n : 0;
   }
   async push(key: string, value: string, max: number) {
     this.data.lists[key] = [...(this.data.lists[key] ?? []), value].slice(-max);
@@ -103,6 +109,9 @@ export class UpstashStore implements Store {
       ["INCR", key],
     ]);
     return Number(count);
+  }
+  async count(key: string) {
+    return Number((await this.get(key)) ?? 0);
   }
   async push(key: string, value: string, max: number, ttlSeconds: number) {
     await this.pipeline([

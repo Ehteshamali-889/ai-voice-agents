@@ -8,4 +8,4 @@
 | Groq | Low per-model request limits | [rate limits](https://console.groq.com/docs/rate-limits) |
 | Gemini API | Limits are not published as a fixed table; free-tier data may be used by Google | [AI Studio](https://aistudio.google.com) |
 
-The demo protects these with `CALLS_PER_IP`, `CALLS_PER_DAY` and `MAX_CALL_SECONDS`.
+The demo protects these with `CALLS_PER_IP`, `CALLS_PER_DAY` and `MAX_CALL_SECONDS`. The call page shows visitors how much of each limit is used (`GET /api/usage`); set `MAX_CALL_SECONDS` on the web app too if you change it.

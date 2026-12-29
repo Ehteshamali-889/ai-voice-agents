@@ -26,6 +26,8 @@ class OrderStatusAgent(BaseAgent):
 
     async def on_enter(self) -> None:
         if self.pending:
+            if self.session.userdata.show:
+                await self.session.userdata.show({"desk": self.name})
             self.session.say(await self.check(self.session.userdata, self.pending))
             return
         await super().on_enter()

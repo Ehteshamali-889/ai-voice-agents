@@ -43,6 +43,7 @@ class Settings:
     idle_processes: int = 1
     max_call_seconds: int = 300
     end_of_turn_silence: float = 0.9
+    transfer_wait_seconds: int = 30
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -78,6 +79,7 @@ class Settings:
             idle_processes=int(get("IDLE_PROCESSES", "1")),
             max_call_seconds=int(get("MAX_CALL_SECONDS", "300")),
             end_of_turn_silence=float(get("END_OF_TURN_SILENCE", "0.9")),
+            transfer_wait_seconds=int(get("TRANSFER_WAIT_SECONDS", "30")),
         )
         settings.validate()
         return settings
