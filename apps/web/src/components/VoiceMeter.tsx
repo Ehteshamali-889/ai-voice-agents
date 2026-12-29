@@ -1,10 +1,11 @@
 "use client";
 import { createAudioAnalyser, type LocalAudioTrack, type RemoteAudioTrack } from "livekit-client";
 import { useEffect, useRef } from "react";
+import { createVoiceGate } from "@/lib/voice-gate";
 
 const BARS = 32;
-/** Volume (0..1) above which we treat the microphone as picking up speech. */
-const VOICE = 0.06;
+/** Frequencies that carry speech. Fan and mains hum sit mostly below this. */
+const SPEECH_HZ = [250, 3800] as const;
 
 interface Props {
   track: LocalAudioTrack | RemoteAudioTrack | null;
@@ -12,7 +13,7 @@ interface Props {
   onVoice?(heard: boolean): void;
 }
 
-/** Live bars drawn from the real audio, so callers can see they are being heard. */
+/** Live bars drawn from the real audio. They stay flat unless somebody is speaking. */
 export function VoiceMeter({ track, source, onVoice }: Props) {
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
 
@@ -20,27 +21,32 @@ export function VoiceMeter({ track, source, onVoice }: Props) {
     const nodes = bars.current;
     if (!track || source === "off") return;
     let frame = 0;
-    let lastVoice = 0;
     let heard = false;
     let meter: ReturnType<typeof createAudioAnalyser>;
     try {
-      meter = createAudioAnalyser(track, { fftSize: 128, smoothingTimeConstant: 0.6 });
+      meter = createAudioAnalyser(track, { fftSize: 1024, smoothingTimeConstant: 0.5 });
     } catch {
       return; // no Web Audio: the bars stay flat, the call still works
     }
     const data = new Uint8Array(meter.analyser.frequencyBinCount);
+    const hzPerBin = meter.analyser.context.sampleRate / meter.analyser.fftSize;
+    const [first, last] = SPEECH_HZ.map((hz) => Math.round(hz / hzPerBin)) as [number, number];
+    const perBar = Math.max(1, Math.floor((last - first) / (BARS / 2)));
+    const gate = createVoiceGate();
     const draw = () => {
       meter.analyser.getByteFrequencyData(data);
+      let sum = 0;
+      for (let bin = first; bin < last; bin++) sum += data[bin] ?? 0;
+      const speaking = gate(sum / ((last - first) * 255), performance.now());
       nodes.forEach((node, i) => {
-        // Speech sits in the low bins: mirror them around the middle of the meter.
-        const bin = Math.abs(i - (BARS - 1) / 2) | 0;
-        node?.style.setProperty("--level", String((data[bin + 1] ?? 0) / 255));
+        // Low speech frequencies in the middle, higher ones towards the edges.
+        const step = Math.abs(i - (BARS - 1) / 2) | 0;
+        const level = speaking ? (data[first + step * perBar] ?? 0) / 255 : 0;
+        node?.style.setProperty("--level", String(level));
       });
-      if (onVoice) {
-        const now = performance.now();
-        if (meter.calculateVolume() > VOICE) lastVoice = now;
-        const speaking = lastVoice > 0 && now - lastVoice < 400;
-        if (speaking !== heard) onVoice((heard = speaking));
+      if (speaking !== heard) {
+        heard = speaking;
+        onVoice?.(speaking);
       }
       frame = requestAnimationFrame(draw);
     };
