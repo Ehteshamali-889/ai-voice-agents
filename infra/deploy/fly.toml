@@ -1,0 +1,13 @@
+# Fly.io: run `fly deploy -c ../../infra/deploy/fly.toml` from apps/agent-worker.
+app = "voice-agent-worker"
+primary_region = "iad"
+
+[build]
+dockerfile = "Dockerfile"
+
+[env]
+LLM_CHAIN = "gemini,groq,rules"
+
+[[vm]]
+size = "shared-cpu-2x"
+memory = "2gb"

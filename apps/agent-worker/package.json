@@ -1,0 +1,11 @@
+{
+  "name": "@voice/agent-worker",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "uv run python -m agent_worker.main dev",
+    "test": "uv run pytest -q",
+    "lint": "uv run ruff check src tests scripts",
+    "typecheck": "uv run python -m compileall -q src"
+  }
+}

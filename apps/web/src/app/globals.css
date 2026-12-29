@@ -1,0 +1,24 @@
+:root { --bg:#f7f7f8; --card:#fff; --text:#17181c; --muted:#62656f; --line:#dfe0e5; --accent:#3b5bdb; --danger:#c92a2a; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111216; --card:#1a1c22; --text:#eceef2; --muted:#9a9eaa; --line:#2c2f38; --accent:#5c7cfa; --danger:#e03131; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; }
+nav { display:flex; flex-wrap:wrap; gap:1rem; padding:1rem clamp(1rem,5vw,3rem); border-bottom:1px solid var(--line); }
+nav a { color:var(--text); text-decoration:none; } nav a:first-child { font-weight:700; margin-right:auto; }
+main { max-width:52rem; margin:0 auto; padding:2rem 1rem 4rem; }
+a { color:var(--accent); }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem 1.25rem; margin:1rem 0; overflow-x:auto; }
+.row { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin:.5rem 0; }
+.muted { color:var(--muted); }
+button, .button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:.6rem 1.1rem; font:inherit; cursor:pointer; text-decoration:none; }
+button:disabled { opacity:.6; cursor:default; } button.danger { background:var(--danger); }
+input, select { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:.5rem .65rem; }
+form.row input { flex:1; min-width:12rem; }
+fieldset { border:0; padding:0; margin:0; }
+.rule { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.75rem; align-items:end; }
+.rule label { display:flex; flex-direction:column; font-size:.85rem; color:var(--muted); }
+.rule label.inline { flex-direction:row; gap:.4rem; align-items:center; }
+.transcript { list-style:none; padding:0; display:flex; flex-direction:column; gap:.5rem; }
+.transcript li { display:flex; flex-direction:column; padding:.5rem .75rem; border-radius:10px; border:1px solid var(--line); max-width:85%; }
+.transcript li.you { align-self:flex-end; border-color:var(--accent); }
+.transcript strong { font-size:.75rem; color:var(--muted); }
+table { border-collapse:collapse; width:100%; font-size:.85rem; } th, td { text-align:left; padding:.35rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }

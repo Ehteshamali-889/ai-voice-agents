@@ -1,0 +1,23 @@
+name: web
+on:
+  push:
+    branches: [main]
+    paths: ["apps/web/**", "packages/**", "package.json", "pnpm-lock.yaml", ".github/workflows/web.yml"]
+  pull_request:
+    paths: ["apps/web/**", "packages/**", "package.json", "pnpm-lock.yaml", ".github/workflows/web.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run lint typecheck test build --filter=@voice/web --filter=@voice/shared
+      - run: pnpm --filter @voice/web e2e
+  # Vercel's Git integration deploys the web app; this workflow only gates quality.

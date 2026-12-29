@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "rules": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "appointment",
+              "support",
+              "order_status",
+              "human",
+              "unknown"
+            ]
+          },
+          "keywords": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "receptionist",
+              "intake",
+              "order_status",
+              "human"
+            ]
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "intent",
+          "keywords",
+          "target",
+          "priority",
+          "enabled"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fallbackTarget": {
+      "type": "string",
+      "enum": [
+        "receptionist",
+        "intake",
+        "order_status",
+        "human"
+      ]
+    },
+    "maxClarifications": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    }
+  },
+  "required": [
+    "version",
+    "rules",
+    "fallbackTarget",
+    "maxClarifications"
+  ],
+  "additionalProperties": false
+}

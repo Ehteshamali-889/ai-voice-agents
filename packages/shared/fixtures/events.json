@@ -1,0 +1,29 @@
+[
+  {
+    "callId": "call-abc",
+    "type": "call.started",
+    "at": "2026-12-29T10:00:00+00:00",
+    "data": {}
+  },
+  {
+    "callId": "call-abc",
+    "type": "call.routed",
+    "at": "2026-12-29T10:00:05+00:00",
+    "agent": "receptionist",
+    "data": {
+      "target": "intake",
+      "ruleId": "appointment"
+    }
+  },
+  {
+    "callId": "call-abc",
+    "type": "transfer.requested",
+    "at": "2026-12-29T10:01:00+00:00",
+    "agent": "intake",
+    "data": {
+      "reason": "caller asked",
+      "summary": "Wants a person",
+      "mode": "warm"
+    }
+  }
+]

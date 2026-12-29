@@ -1,0 +1,16 @@
+# Render background worker (paid instance type: free web services sleep and suit no worker).
+services:
+  - type: worker
+    name: voice-agent-worker
+    runtime: docker
+    rootDir: apps/agent-worker
+    dockerfilePath: ./Dockerfile
+    plan: standard
+    envVars:
+      - { key: LIVEKIT_URL, sync: false }
+      - { key: LIVEKIT_API_KEY, sync: false }
+      - { key: LIVEKIT_API_SECRET, sync: false }
+      - { key: WEB_BASE_URL, sync: false }
+      - { key: WORKER_SHARED_SECRET, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: LLM_CHAIN, value: "gemini,groq,rules" }

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "fallbackTarget": "human",
+  "maxClarifications": 2,
+  "rules": [
+    {
+      "id": "ask-for-human",
+      "name": "Caller asks for a person",
+      "intent": "human",
+      "keywords": [
+        "human",
+        "real person",
+        "agent please",
+        "operator",
+        "representative",
+        "manager",
+        "speak to someone",
+        "talk to someone",
+        "talk to a person"
+      ],
+      "target": "human",
+      "priority": 90,
+      "enabled": true
+    },
+    {
+      "id": "order-status",
+      "name": "Order or ticket status",
+      "intent": "order_status",
+      "keywords": [
+        "order",
+        "ticket",
+        "tracking",
+        "delivery",
+        "shipment",
+        "package",
+        "refund status",
+        "where is my"
+      ],
+      "target": "order_status",
+      "priority": 60,
+      "enabled": true
+    },
+    {
+      "id": "appointment",
+      "name": "Book an appointment",
+      "intent": "appointment",
+      "keywords": [
+        "appointment",
+        "book",
+        "booking",
+        "schedule",
+        "reschedule",
+        "reservation",
+        "slot"
+      ],
+      "target": "intake",
+      "priority": 50,
+      "enabled": true
+    },
+    {
+      "id": "support",
+      "name": "Report a problem",
+      "intent": "support",
+      "keywords": [
+        "problem",
+        "issue",
+        "broken",
+        "not working",
+        "error",
+        "help with",
+        "complaint",
+        "support"
+      ],
+      "target": "intake",
+      "priority": 40,
+      "enabled": true
+    }
+  ]
+}

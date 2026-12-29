@@ -1,0 +1,37 @@
+name: worker
+on:
+  push:
+    branches: [main]
+    paths: ["apps/agent-worker/**", "packages/shared/**", ".env.example", ".github/workflows/worker.yml"]
+  pull_request:
+    paths: ["apps/agent-worker/**", "packages/shared/**", ".env.example", ".github/workflows/worker.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: apps/agent-worker }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run ruff check src tests scripts
+      - run: uv run pytest -q
+      - run: docker build -t voice-agent-worker .
+
+  # Opt in: set repository variable DEPLOY_WORKER=true, add the three secrets and commit livekit.toml.
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_WORKER == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: apps/agent-worker }
+    env:
+      LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+      LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+      LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -sSL https://get.livekit.io/cli | bash
+      - run: lk agent deploy

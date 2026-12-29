@@ -1,0 +1,52 @@
+[
+  {
+    "utterance": "I want to talk to a real person",
+    "target": "human",
+    "ruleId": "ask-for-human"
+  },
+  {
+    "utterance": "Where is my order?",
+    "target": "order_status",
+    "ruleId": "order-status"
+  },
+  {
+    "utterance": "Can I book an appointment for Tuesday",
+    "target": "intake",
+    "ruleId": "appointment"
+  },
+  {
+    "utterance": "My router is not working",
+    "target": "intake",
+    "ruleId": "support"
+  },
+  {
+    "utterance": "I have a problem with my order",
+    "target": "order_status",
+    "ruleId": "order-status"
+  },
+  {
+    "utterance": "Book me with a manager",
+    "target": "human",
+    "ruleId": "ask-for-human"
+  },
+  {
+    "utterance": "BOOKING, please!",
+    "target": "intake",
+    "ruleId": "appointment"
+  },
+  {
+    "utterance": "The notebook is nice",
+    "target": "human",
+    "ruleId": null
+  },
+  {
+    "utterance": "hello there",
+    "target": "human",
+    "ruleId": null
+  },
+  {
+    "utterance": "",
+    "target": "human",
+    "ruleId": null
+  }
+]

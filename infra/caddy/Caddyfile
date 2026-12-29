@@ -1,0 +1,4 @@
+# Automatic HTTPS in front of LiveKit signalling.
+{$DOMAIN} {
+	reverse_proxy 127.0.0.1:7880
+}

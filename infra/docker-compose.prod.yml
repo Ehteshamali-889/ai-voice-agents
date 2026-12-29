@@ -1,0 +1,43 @@
+# Self-hosted alternative to LiveKit Cloud, for one Linux VPS. Needs infra/.env.prod:
+#   DOMAIN=livekit.example.com  LIVEKIT_API_KEY=...  LIVEKIT_API_SECRET=...
+# plus the worker variables from .env.example. Host networking keeps WebRTC simple.
+name: voice-agents
+x-restart: &restart
+  restart: unless-stopped
+  network_mode: host
+
+services:
+  livekit:
+    <<: *restart
+    image: livekit/livekit-server:latest
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        bind_addresses: ["127.0.0.1"]
+        rtc: { tcp_port: 7881, port_range_start: 50000, port_range_end: 60000, use_external_ip: true }
+        redis: { address: "127.0.0.1:6379" }
+        keys: { "${LIVEKIT_API_KEY:?}": "${LIVEKIT_API_SECRET:?}" }
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    command: ["redis-server", "--bind", "127.0.0.1", "--save", "", "--appendonly", "no"]
+
+  worker:
+    <<: *restart
+    build: ../apps/agent-worker
+    env_file: .env.prod
+    environment:
+      LIVEKIT_URL: ws://127.0.0.1:7880
+
+  caddy:
+    <<: *restart
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  caddy_data:

@@ -1,0 +1,10 @@
+# Local development only. These keys are public: never use them on a server.
+port: 7880
+bind_addresses: ["0.0.0.0"]
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  node_ip: 127.0.0.1
+keys:
+  devkey: secretsecretsecretsecretsecret123456
