@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   transpilePackages: ["@voice/shared"],
   poweredByHeader: false,
+  agentRules: false, // stop `next dev` writing AI assistant notes (AGENTS.md) into the repo
   async headers() {
     return [
       {
