@@ -51,6 +51,8 @@ class RuleLLM(llm.LLM):
             return "", [_call("route_call", intent=intent, utterance=said)]
         if "lookup_reference" in names and normalize_reference(said):
             return "", [_call("lookup_reference", reference=said)]
+        if "change_desk" in names and intent in ("appointment", "support", "order_status"):
+            return "", [_call("change_desk", intent=intent, utterance=said)]
         if "transfer_to_human" in names and intent == "human":
             return "", [_call("transfer_to_human", reason="caller asked", summary=said)]
         return APOLOGY, []

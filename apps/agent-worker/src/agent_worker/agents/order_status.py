@@ -3,12 +3,13 @@ from __future__ import annotations
 from livekit.agents import RunContext, function_tool
 
 from ..tools.lookup import lookup, normalize_reference
-from .base import BaseAgent, CallState
+from .base import CallState
+from .routing import SpecialistAgent
 
 MAX_MISSES = 2
 
 
-class OrderStatusAgent(BaseAgent):
+class OrderStatusAgent(SpecialistAgent):
     name = "order_status"
     greeting = "I can check an order or a ticket. What is the reference number?"
 

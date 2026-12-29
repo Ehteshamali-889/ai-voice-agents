@@ -26,6 +26,7 @@ const GROUPS = [
     phrases: [
       ["What can you do?", "Lists its services"],
       ["I want a real person", "Puts you on hold for an operator"],
+      ["Thanks, goodbye", "Ends the call"],
     ],
   },
 ] as const;

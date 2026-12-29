@@ -5,15 +5,20 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
-from livekit.agents import Agent, RunContext, function_tool
+from livekit.agents import Agent, ModelSettings, RunContext, function_tool, llm
 
 from ..events import CallEvent, EventSink
+from ..farewell import GOODBYE, is_farewell
 from ..routing.router import Router
 from ..telephony.transfer import TransferService
 
 STYLE = (
     "You are on a live phone call. Reply in one or two short spoken sentences, no lists, "
-    "no markdown, no emojis. Never invent order, ticket or booking details: use your tools."
+    "no markdown, no emojis. Never invent order, ticket or booking details: use your tools. "
+    "This desk offers exactly four things: checking an order or ticket, booking an appointment, "
+    "logging a support problem, and connecting to a person. Offer nothing else, and name all "
+    "four if asked what you can do. Speech recognition makes mistakes: 'work an apartment' "
+    "means 'book an appointment'. If a sentence makes no sense, ask the caller to repeat it."
 )
 
 
@@ -45,6 +50,16 @@ class BaseAgent(Agent):
         if self.greeting:
             self.session.say(self.greeting)
 
+    async def llm_node(
+        self, chat_ctx: llm.ChatContext, tools: list[llm.Tool], model_settings: ModelSettings
+    ):
+        last = chat_ctx.items[-1] if chat_ctx.items else None
+        if last and last.type == "message" and last.role == "user" and is_farewell(last.text_content or ""):
+            yield GOODBYE  # the worker ends the call once this has been spoken
+            return
+        async for chunk in Agent.default.llm_node(self, chat_ctx, tools, model_settings):
+            yield chunk
+
     @function_tool()
     async def transfer_to_human(self, context: RunContext[CallState], reason: str, summary: str) -> str:
         """Hand the call to a human colleague.
@@ -54,13 +69,3 @@ class BaseAgent(Agent):
             summary: What the caller told you so far, in one or two sentences.
         """
         return await context.userdata.transfer.request(reason, summary, self.name)
-
-    @function_tool()
-    async def back_to_front_desk(self, context: RunContext[CallState]) -> Agent | str | tuple[Agent, str]:
-        """Use when the caller now wants something this desk does not handle."""
-        if self.name == "receptionist":
-            return "You are already at the front desk."
-        from .receptionist import ReceptionistAgent  # imported here to avoid a cycle
-
-        await context.userdata.emit("call.routed", self.name, target="receptionist", reason="new request")
-        return ReceptionistAgent(returning=True), "Back to the front desk."

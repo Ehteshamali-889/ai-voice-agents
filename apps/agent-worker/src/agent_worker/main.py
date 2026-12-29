@@ -16,6 +16,7 @@ from .adapters.llm_providers import build_llm
 from .agents import CallState, ReceptionistAgent
 from .config import Settings
 from .events import CallEvent, LogSink, ScreenSink, WebClient
+from .farewell import GOODBYE
 from .routing.router import Router
 from .routing.rules import load_default_config
 from .telephony.transfer import TransferService, is_operator
@@ -97,11 +98,18 @@ async def entrypoint(ctx: JobContext) -> None:
         background.add(task)
         task.add_done_callback(background.discard)
 
+    async def end_call() -> None:
+        await asyncio.sleep(1)  # let the goodbye finish playing in the browser
+        await ctx.delete_room()
+
     @session.on("conversation_item_added")
     def on_item(event) -> None:
         item = event.item
         if getattr(item, "type", None) == "message" and item.text_content:
             spawn(state.emit("transcript", "session", role=item.role, text=item.text_content[:2000]))
+            # Added after it was spoken. An interrupted goodbye keeps the call open.
+            if item.role == "assistant" and item.text_content == GOODBYE and not item.interrupted:
+                spawn(end_call())
 
     async def hand_over(identity: str) -> None:
         briefing = await state.transfer.operator_joined(identity)

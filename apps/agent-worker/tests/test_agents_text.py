@@ -7,6 +7,7 @@ from livekit.agents import AgentSession, llm, utils
 
 from agent_worker.adapters.rules_llm import RuleLLM
 from agent_worker.agents import IntakeAgent, OrderStatusAgent, ReceptionistAgent
+from agent_worker.farewell import GOODBYE
 
 
 def calls(tool, **arguments):
@@ -99,9 +100,21 @@ async def test_reference_given_up_front_is_answered_without_asking_again(config,
     assert "lookup.performed" in sink.types()
 
 
-async def test_specialist_can_return_the_caller_to_the_front_desk(config, state, sink):
-    agent, _ = await talk(
-        scripted(config, calls("back_to_front_desk")), state, IntakeAgent(), "actually, my order"
-    )
-    assert isinstance(agent, ReceptionistAgent)
-    assert sink.events[0].data["target"] == "receptionist"
+async def test_specialist_moves_the_caller_straight_to_the_right_desk(config, state, sink):
+    agent, _ = await talk(RuleLLM(config), state, OrderStatusAgent(), "my router is not working")
+    assert isinstance(agent, IntakeAgent)
+    assert "transfer.requested" not in sink.types()
+
+
+async def test_unclear_request_is_never_answered_with_internal_instructions(config, state):
+    _, items = await talk(RuleLLM(config), state, ReceptionistAgent(), "purple monkeys")
+    spoken = " ".join(i.text_content for i in items if i.type == "message" and i.role == "assistant")
+    assert "Intent is unclear" not in spoken + outputs(items)
+    assert "could you tell me a little more" in spoken
+
+
+async def test_goodbye_is_answered_at_every_desk_without_a_model(config, state, sink):
+    for desk in (ReceptionistAgent(), IntakeAgent(), OrderStatusAgent()):
+        _, items = await talk(RuleLLM(config), state, desk, "Thanks, bye bye")
+        assert items[-1].text_content == GOODBYE
+    assert "transfer.requested" not in sink.types()

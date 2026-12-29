@@ -5,16 +5,17 @@ from datetime import date
 from livekit.agents import RunContext, ToolError, function_tool
 
 from ..tools.validation import mask_phone, validate_contact, validate_slot
-from .base import BaseAgent, CallState
+from .base import CallState
+from .routing import SpecialistAgent
 
 MAX_FAILURES = 3
 
 
-class IntakeAgent(BaseAgent):
+class IntakeAgent(SpecialistAgent):
     name = "intake"
     greeting = "I can book an appointment or log a support issue. What would you like?"
 
-    def __init__(self) -> None:
+    def __init__(self, request: str = "") -> None:
         super().__init__(
             f"You collect appointment bookings and support issues. Today is {date.today():%A %Y-%m-%d}. "
             "For an appointment collect name, phone, date and time, then call book_appointment. "
@@ -22,6 +23,8 @@ class IntakeAgent(BaseAgent):
             "Ask for one missing detail at a time."
         )
         self.failures = 0
+        if request:  # they already said why, so do not ask again
+            self.greeting = "I can help with that. What is your name?"
 
     async def _fail(self, context: RunContext[CallState], errors: list[str]) -> str:
         self.failures += 1
@@ -29,7 +32,7 @@ class IntakeAgent(BaseAgent):
             return await context.userdata.transfer.request(
                 "validation failed repeatedly", "; ".join(errors), self.name
             )
-        raise ToolError("Not saved: " + "; ".join(errors) + ". Ask the caller to correct this.")
+        raise ToolError("I could not save that: " + "; ".join(errors) + ". Could you correct it?")
 
     @function_tool()
     async def book_appointment(
