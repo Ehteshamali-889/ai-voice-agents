@@ -37,14 +37,18 @@ code changes: `lk agent update-secrets --secrets "STT_PROVIDER=livekit" --secret
 (uses LiveKit inference credits), or `STT_PROVIDER=groq` with `GROQ_API_KEY`.
 
 ## B. Local development
+Without Docker, using your LiveKit Cloud project. Put the LiveKit and Upstash values in
+`apps/web/.env.local` and the Gemini key in `apps/agent-worker/.env.cloud`, then:
+
 ```bash
 pnpm install
-cp .env.example apps/web/.env.local          # fill ADMIN_PASSWORD and the two secrets
-cp .env.example apps/agent-worker/.env       # set WEB_BASE_URL=http://localhost:3000, same secret
-docker compose -f infra/docker-compose.yml up -d
+node scripts/setup-local.mjs        # generates the app secrets and the worker's .env
 cd apps/agent-worker && uv sync && uv run python scripts/download_models.py && cd ../..
-pnpm dev
+pnpm dev                            # website on http://localhost:3000 plus the worker
 ```
+
+For a fully offline setup, fill both files from `.env.example` and start
+`docker compose -f infra/docker-compose.yml up -d` (local LiveKit and Ollama).
 
 ## C. Your own VPS
 Point a DNS name at the server, create `infra/.env.prod` (`DOMAIN`, LiveKit key and secret you generate,
